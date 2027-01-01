@@ -25,7 +25,7 @@ import { useAuthStore } from '@/src/store/useAuthStore';
 import { getGoogleOAuthClientIds } from '@/src/services/firebaseConfig';
 import { triggerLightHaptic, triggerStampHaptic } from '@/src/utils/haptics';
 
-function GoogleGMark({ size = 18 }: { size?: number }) {
+export function GoogleGMark({ size = 18 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path
@@ -48,13 +48,13 @@ function GoogleGMark({ size = 18 }: { size?: number }) {
   );
 }
 
-interface NativeButtonProps {
+export interface NativeButtonProps {
   disabled: boolean;
   loading: boolean;
   onIdToken: (idToken: string) => void;
 }
 
-function NativeGoogleSignInButton({ disabled, loading, onIdToken }: NativeButtonProps) {
+export function NativeGoogleSignInButton({ disabled, loading, onIdToken }: NativeButtonProps) {
   const clientIds = useMemo(() => getGoogleOAuthClientIds(), []);
   const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
     iosClientId: clientIds.iosClientId,

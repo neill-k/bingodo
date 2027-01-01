@@ -108,8 +108,36 @@ function attachStoreSyncListener(uid: string) {
   });
 }
 
+function waitForLocalHydration(): Promise<void> {
+  const persistApi = useBingodoStore.persist;
+  if (!persistApi || persistApi.hasHydrated()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const unsub = persistApi.onFinishHydration(() => {
+      unsub();
+      resolve();
+    });
+  });
+}
+
+function runWithoutSync(fn: () => void) {
+  isHydratingFromCloud = true;
+  try {
+    fn();
+  } finally {
+    isHydratingFromCloud = false;
+  }
+}
+
 async function hydrateOrSeedCloud(uid: string) {
   useAuthStore.setState({ syncStatus: 'syncing' });
+  await waitForLocalHydration();
+  // Never let one account's cached data leak into another account.
+  if (useBingodoStore.getState().ownerUid !== uid) {
+    runWithoutSync(() => {
+      useBingodoStore.getState().clearAllData();
+      useBingodoStore.getState().setOwnerUid(uid);
+    });
+  }
   try {
     const remote = await loadUserSnapshotFromCloud(uid);
     if (remote && remote.boards) {
@@ -132,13 +160,14 @@ async function hydrateOrSeedCloud(uid: string) {
             (remote.activityByDate as ReturnType<
               typeof useBingodoStore.getState
             >['activityByDate']) ?? {},
+          ownerUid: uid,
         });
       } finally {
         isHydratingFromCloud = false;
       }
       useAuthStore.setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
     } else {
-      // First sign-in for this Google account: upload current local bingodo state
+      // First sign-in for this Google account: start from a blank slate in the cloud
       await saveUserSnapshotToCloud(uid, buildCurrentSnapshot());
       useAuthStore.setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
     }
@@ -192,6 +221,12 @@ async function bootWithConfig(
       if (storeUnsubscribe) {
         storeUnsubscribe();
         storeUnsubscribe = null;
+      }
+      if (useBingodoStore.getState().ownerUid !== null) {
+        runWithoutSync(() => {
+          useBingodoStore.getState().clearAllData();
+          useBingodoStore.getState().setOwnerUid(null);
+        });
       }
       useAuthStore.setState({
         status: 'signed_out',
@@ -280,6 +315,14 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     set({ error: null });
     try {
       await signOutFirebase();
+      if (storeUnsubscribe) {
+        storeUnsubscribe();
+        storeUnsubscribe = null;
+      }
+      runWithoutSync(() => {
+        useBingodoStore.getState().clearAllData();
+        useBingodoStore.getState().setOwnerUid(null);
+      });
       set({
         status: 'signed_out',
         user: null,

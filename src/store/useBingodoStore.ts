@@ -30,7 +30,7 @@ import {
   formatLocalDateKey,
   getPeriodKey,
 } from '../utils/dateUtils';
-import { createInitialSeedState } from './seedData';
+import { createBlankState } from './blankState';
 
 interface BingodoStore {
   // Active UI state (not persisted)
@@ -103,8 +103,10 @@ interface BingodoStore {
 
   // Settings & Maintenance
   setOcrSettings: (patch: Partial<OcrSettings>) => void;
-  resetAllDemoData: () => void;
   clearAllData: () => void;
+  /** Firebase uid that owns the locally cached data (null when signed out). */
+  ownerUid: string | null;
+  setOwnerUid: (uid: string | null) => void;
 }
 
 const ALL_HORIZONS: BoardHorizon[] = ['daily', 'weekly', 'monthly'];
@@ -199,7 +201,6 @@ function extractSnapshot(state: BingodoStore): DomainSnapshot {
   };
 }
 
-const initialSeed = createInitialSeedState();
 
 function bumpActivity(
   activityByDate: Record<string, DailyActivityRecord>,
@@ -618,7 +619,9 @@ export const useBingodoStore = create<BingodoStore>()(
       activeHorizon: 'daily',
       celebration: null,
 
-      ...initialSeed,
+      ...createBlankState(),
+      ownerUid: null,
+      setOwnerUid: (uid) => set({ ownerUid: uid }),
       ocrSettings: {
         provider: 'on-device',
         apiKey: '',
@@ -1562,68 +1565,17 @@ export const useBingodoStore = create<BingodoStore>()(
           ocrSettings: { ...state.ocrSettings, ...patch },
         })),
 
-      resetAllDemoData: () => {
-        clearAllReceipts();
-        const fresh = createInitialSeedState();
-        set({
-          ...fresh,
-          celebration: null,
-          activeHorizon: 'daily',
-        });
-      },
-
       clearAllData: () => {
         clearAllReceipts();
-        const now = Date.now();
-        const dailyKey = getPeriodKey('daily');
-        const weeklyKey = getPeriodKey('weekly');
-        const monthlyKey = getPeriodKey('monthly');
-
         set({
-          boards: {
-            daily: {
-              horizon: 'daily',
-              size: BOARD_SIZE_BY_HORIZON.daily,
-              periodKey: dailyKey,
-              squares: smartPlaceSquares([], 'daily', dailyKey),
-              claimedWinIds: [],
-              updatedAt: now,
-            },
-            weekly: {
-              horizon: 'weekly',
-              size: BOARD_SIZE_BY_HORIZON.weekly,
-              periodKey: weeklyKey,
-              squares: smartPlaceSquares([], 'weekly', weeklyKey),
-              claimedWinIds: [],
-              updatedAt: now,
-            },
-            monthly: {
-              horizon: 'monthly',
-              size: BOARD_SIZE_BY_HORIZON.monthly,
-              periodKey: monthlyKey,
-              squares: smartPlaceSquares([], 'monthly', monthlyKey),
-              claimedWinIds: [],
-              updatedAt: now,
-            },
-          },
-          habits: [],
-          goals: [],
-          xp: 0,
-          totalTasksCompleted: 0,
-          totalBingos: 0,
-          totalBlackouts: 0,
-          hotAttempts: 0,
-          hotSpeedWins: 0,
-          bossCompleted: 0,
-          winLog: [],
-          activityByDate: {},
+          ...createBlankState(),
           celebration: null,
           activeHorizon: 'daily',
         });
       },
     }),
     {
-      name: 'bingodo-storage-v1',
+      name: 'bingodo-storage-v2',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         boards: state.boards,
@@ -1639,6 +1591,7 @@ export const useBingodoStore = create<BingodoStore>()(
         winLog: state.winLog,
         activityByDate: state.activityByDate,
         ocrSettings: state.ocrSettings,
+        ownerUid: state.ownerUid,
       }),
     }
   )

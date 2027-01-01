@@ -25,7 +25,10 @@
 - **Big Goals (`Goals` tab)**
   - Break ambitious projects into milestones, track progress bars, and deal individual milestones directly onto Weekly (`4×4`) or Monthly (`5×5`) boards as Boss squares with live two-way completion sync.
 - **Stats & Ledger (`Stats` tab)**
-  - Rank & level progression, 2×3 performance metrics (bingos, blackouts, tasks stamped, Hot speed rate, bosses conquered, best habit streak), a 10-week ink activity heatmap, a 7-day XP bar chart, receipt-style win log, OCR engine settings, and Starter Demo / Blank Slate reset controls.
+  - Rank & level progression, 2×3 performance metrics (bingos, blackouts, tasks stamped, Hot speed rate, bosses conquered, best habit streak), a 10-week ink activity heatmap, a 7-day XP bar chart, receipt-style win log, OCR engine settings, and Clear All Data reset control.
+- **Landing Page & Sign-In Gate**
+  - Opens to a warm stationery landing page introducing `bingodo` before entering the app.
+  - The workspace (Boards, Scan, Habits, Goals, Stats) unlocks after signing in with Google, starting every new user with empty boards (Monthly keeps its center FREE space), empty habits/goals, and zeroed stats.
 
 ---
 
@@ -71,9 +74,9 @@ npm run serve:web
 
 ### Firebase Google Sign-In & Cloud Sync
 
-`bingodo` supports Google Sign-In via Firebase Authentication (Web popup/redirect + native `expo-auth-session` ID token) and optional Firestore cloud sync (`users/{uid}`).
+`bingodo` gates the app behind Google Sign-In via Firebase Authentication (Web popup/redirect + native `expo-auth-session` ID token) and syncs each user's private state to Firestore (`users/{uid}`). Signing out clears locally cached boards/trackers so data stays isolated per account.
 
-Configure your Firebase Web App credentials either via `.env` locally (see `.env.example`), Railway service Variables (`FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`, or their `EXPO_PUBLIC_*` equivalents), or by pasting your Firebase config snippet inside **Stats → Account & Cloud Sync**. On Railway, `server.mjs` exposes runtime config at `/api/firebase-config`, so updating Variables takes effect immediately without rebuilding. Remember to add your live `*.up.railway.app` domain under **Firebase Console → Authentication → Settings → Authorized domains**.
+Configure your Firebase Web App credentials either via `.env` locally (see `.env.example`), Railway service Variables (`FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`, or their `EXPO_PUBLIC_*` equivalents), or by pasting your Firebase config snippet from the landing page setup drawer. On Railway, `server.mjs` exposes runtime config at `/api/firebase-config`, so updating Variables takes effect immediately without rebuilding. Remember to add your live `*.up.railway.app` domain under **Firebase Console → Authentication → Settings → Authorized domains**.
 
 ---
 
@@ -82,9 +85,9 @@ Configure your Firebase Web App credentials either via `.env` locally (see `.env
 ```text
 bingodo/
 ├── app/                          # Expo Router screens & navigation
-│   ├── _layout.tsx               # Root Stack, SafeAreaProvider, warm paper StatusBar
+│   ├── _layout.tsx               # Root Stack, SafeAreaProvider, auth init, warm paper StatusBar
 │   └── (tabs)/
-│       ├── _layout.tsx           # 5-tab stationery bottom bar (Boards, Scan, Habits, Goals, Stats)
+│       ├── _layout.tsx           # Auth-gated 5-tab bar (shows LandingPage until signed in)
 │       ├── index.tsx             # Main Boards screen (3×3 / 4×4 / 5×5, Swap, Smart Deal, modals)
 │       ├── scan.tsx              # Photo-to-Board OCR capture, sample notes & chip editor
 │       ├── habits.tsx            # Daily/Weekly habit tracker & two-way board auto-deal
@@ -99,9 +102,12 @@ bingodo/
     │   ├── levels.ts             # XP thresholds, stationery rank titles, heatmap & chart builders
     │   └── __tests__/            # Vitest unit tests (bingo, placement, ocrParser)
     ├── store/
-    │   ├── useBingodoStore.ts    # Persisted Zustand store (AsyncStorage) with bidirectional sync
-    │   └── seedData.ts           # Rich starter boards, habits, goals, and activity history
+    │   ├── useBingodoStore.ts    # Persisted Zustand store (AsyncStorage) with per-user isolation
+    │   ├── useAuthStore.ts       # Firebase Google Auth state & Firestore cloud sync
+    │   └── blankState.ts         # Clean-slate initial state for new accounts
     ├── components/               # Reusable stationery UI & SVG visualizations
+    │   ├── LandingPage.tsx       # Stationery landing page & Google Sign-In entry screen
+    │   ├── GoogleAccountCard.tsx # Google Sign-In, cloud sync status & config drawer
     │   ├── BingoBoard.tsx        # Card header, responsive NxN grid & SVG winning-line overlays
     │   ├── BingoSquareCell.tsx   # Adaptive 3×3/4×4/5×5 cell with Boss, Hot, Cooled & Stamp states
     │   ├── HotCountdownRing.tsx  # SVG circular countdown timer (standard & compact 5×5 micro)

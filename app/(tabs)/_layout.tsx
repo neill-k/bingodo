@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -9,11 +9,27 @@ import {
   Repeat,
   Target,
 } from 'lucide-react-native';
-import { COLORS } from '@/src/theme/stationery';
+import { COLORS, FONTS } from '@/src/theme/stationery';
+import { useAuthStore } from '@/src/store/useAuthStore';
+import { LandingPage } from '@/src/components/LandingPage';
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const status = useAuthStore((s) => s.status);
   const bottomInset = Platform.OS === 'web' ? 8 : Math.max(insets.bottom, 8);
+
+  if (status === 'initializing') {
+    return (
+      <View style={styles.loadingScreen}>
+        <Text style={styles.loadingWordmark}>bingodo</Text>
+        <ActivityIndicator size="small" color={COLORS.stamp} />
+      </View>
+    );
+  }
+
+  if (status !== 'signed_in') {
+    return <LandingPage />;
+  }
 
   return (
     <Tabs
@@ -85,6 +101,20 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
+  loadingScreen: {
+    flex: 1,
+    backgroundColor: COLORS.paper,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 14,
+  },
+  loadingWordmark: {
+    fontFamily: FONTS.serif,
+    fontSize: 28,
+    fontWeight: '700',
+    color: COLORS.ink,
+    letterSpacing: -0.4,
+  },
   tabLabel: {
     fontSize: 11,
     lineHeight: 14,

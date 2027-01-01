@@ -16,7 +16,6 @@ import {
   Eye,
   EyeOff,
   Flame,
-  RotateCcw,
   SlidersHorizontal,
   Star,
   Trophy,
@@ -82,11 +81,10 @@ export default function StatsScreen() {
   const winLog = useBingodoStore((s) => s.winLog);
   const ocrSettings = useBingodoStore((s) => s.ocrSettings);
   const setOcrSettings = useBingodoStore((s) => s.setOcrSettings);
-  const resetAllDemoData = useBingodoStore((s) => s.resetAllDemoData);
   const clearAllData = useBingodoStore((s) => s.clearAllData);
 
   const [showApiKey, setShowApiKey] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<'demo' | 'blank' | null>(
+  const [confirmAction, setConfirmAction] = useState<'blank' | null>(
     null
   );
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
@@ -140,14 +138,6 @@ export default function StatsScreen() {
 
   const needsApiKey =
     ocrSettings.provider === 'openai' || ocrSettings.provider === 'gemini';
-
-  const handleConfirmResetDemo = () => {
-    triggerStampHaptic();
-    resetAllDemoData();
-    setConfirmAction(null);
-    setStatusNotice('Starter demo data restored.');
-    setTimeout(() => setStatusNotice(null), 3200);
-  };
 
   const handleConfirmBlankSlate = () => {
     triggerStampHaptic();
@@ -473,9 +463,7 @@ export default function StatsScreen() {
               {confirmAction ? (
                 <View style={styles.confirmResetBar}>
                   <Text style={styles.confirmResetPrompt}>
-                    {confirmAction === 'demo'
-                      ? 'Restore starter bingodo demo boards, habits & goals?'
-                      : 'Clear all boards, habits, goals & stats for a blank slate?'}
+                    Clear all boards, habits, goals & stats for a blank slate?
                   </Text>
                   <View style={styles.confirmResetActions}>
                     <Pressable
@@ -485,37 +473,17 @@ export default function StatsScreen() {
                       <Text style={styles.cancelResetText}>Cancel</Text>
                     </Pressable>
                     <Pressable
-                      onPress={
-                        confirmAction === 'demo'
-                          ? handleConfirmResetDemo
-                          : handleConfirmBlankSlate
-                      }
+                      onPress={handleConfirmBlankSlate}
                       style={styles.confirmResetBtn}
                     >
                       <Text style={styles.confirmResetText}>
-                        {confirmAction === 'demo' ? 'Yes, Reset' : 'Yes, Clear All'}
+                        Yes, Clear All
                       </Text>
                     </Pressable>
                   </View>
                 </View>
               ) : (
                 <View style={styles.resetButtonsRow}>
-                  <Pressable
-                    onPress={() => {
-                      triggerLightHaptic();
-                      setConfirmAction('demo');
-                    }}
-                    style={({ pressed }) => [
-                      styles.resetBtn,
-                      pressed && styles.pressedOpacity,
-                    ]}
-                  >
-                    <RotateCcw size={14} color={COLORS.stamp} />
-                    <Text style={styles.resetBtnText}>
-                      Reset Starter Demo Data
-                    </Text>
-                  </Pressable>
-
                   <Pressable
                     onPress={() => {
                       triggerLightHaptic();
@@ -527,7 +495,7 @@ export default function StatsScreen() {
                     ]}
                   >
                     <Text style={styles.blankSlateBtnText}>
-                      Start Blank Slate
+                      Clear All Data
                     </Text>
                   </Pressable>
                 </View>
