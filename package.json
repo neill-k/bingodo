@@ -34,7 +34,7 @@
     "@rn-primitives/toggle-group": "^1.5.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "expo": "~53.0.27",
+    "expo": "~58.1.5",
     "expo-auth-session": "~6.2.1",
     "expo-blur": "~14.1.5",
     "expo-constants": "~17.1.8",
