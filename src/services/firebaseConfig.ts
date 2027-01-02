@@ -1,6 +1,7 @@
 export interface FirebaseClientConfig {
   apiKey: string;
   authDomain: string;
+  databaseURL?: string;
   projectId: string;
   storageBucket?: string;
   messagingSenderId?: string;
@@ -35,6 +36,7 @@ export function normalizeFirebaseConfig(
   const normalized: Partial<FirebaseClientConfig> = {
     apiKey: raw.apiKey?.trim(),
     authDomain: raw.authDomain?.trim(),
+    databaseURL: raw.databaseURL?.trim() || undefined,
     projectId: raw.projectId?.trim(),
     storageBucket: raw.storageBucket?.trim() || undefined,
     messagingSenderId: raw.messagingSenderId?.trim() || undefined,
@@ -53,6 +55,7 @@ export function getEnvFirebaseConfig(
   return normalizeFirebaseConfig({
     apiKey: env.EXPO_PUBLIC_FIREBASE_API_KEY,
     authDomain: env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
+    databaseURL: env.EXPO_PUBLIC_FIREBASE_DATABASE_URL,
     projectId: env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
     storageBucket: env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
     messagingSenderId: env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
@@ -102,6 +105,7 @@ export function parseFirebaseConfigSnippet(input: string): FirebaseClientConfig 
   return normalizeFirebaseConfig({
     apiKey: extractField('apiKey'),
     authDomain: extractField('authDomain'),
+    databaseURL: extractField('databaseURL'),
     projectId: extractField('projectId'),
     storageBucket: extractField('storageBucket'),
     messagingSenderId: extractField('messagingSenderId'),

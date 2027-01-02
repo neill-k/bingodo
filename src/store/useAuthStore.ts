@@ -172,7 +172,7 @@ async function hydrateOrSeedCloud(uid: string) {
       useAuthStore.setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
     }
   } catch {
-    // Firestore may not be provisioned or rules may restrict writes; Auth still works cleanly
+    // Realtime Database may not be provisioned or rules may restrict writes; Auth still works cleanly
     useAuthStore.setState({ syncStatus: 'offline' });
   }
 }

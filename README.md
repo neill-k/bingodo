@@ -74,9 +74,9 @@ npm run serve:web
 
 ### Firebase Google Sign-In & Cloud Sync
 
-`bingodo` gates the app behind Google Sign-In via Firebase Authentication (Web popup/redirect + native `expo-auth-session` ID token) and syncs each user's private state to Firestore (`users/{uid}`). Signing out clears locally cached boards/trackers so data stays isolated per account.
+`bingodo` gates the app behind Google Sign-In via Firebase Authentication (Web popup/redirect + native `expo-auth-session` ID token) and syncs each user's private state to Firebase Realtime Database (`bingodo/users/{uid}`). Signing out clears locally cached boards/trackers so data stays isolated per account.
 
-Configure your Firebase Web App credentials either via `.env` locally (see `.env.example`), Railway service Variables (`FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`, or their `EXPO_PUBLIC_*` equivalents), or by pasting your Firebase config snippet from the landing page setup drawer. On Railway, `server.mjs` exposes runtime config at `/api/firebase-config`, so updating Variables takes effect immediately without rebuilding. Remember to add your live `*.up.railway.app` domain under **Firebase Console → Authentication → Settings → Authorized domains**.
+Configure your Firebase Web App credentials either via `.env` locally (see `.env.example`), Railway service Variables (`FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_DATABASE_URL`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`, or their `EXPO_PUBLIC_*` equivalents), or by pasting your Firebase config snippet from the landing page setup drawer. On Railway, `server.mjs` exposes runtime config at `/api/firebase-config`, so updating Variables takes effect immediately without rebuilding. Remember to add your live `*.up.railway.app` domain under **Firebase Console → Authentication → Settings → Authorized domains**.
 
 ---
 
@@ -103,7 +103,7 @@ bingodo/
     │   └── __tests__/            # Vitest unit tests (bingo, placement, ocrParser)
     ├── store/
     │   ├── useBingodoStore.ts    # Persisted Zustand store (AsyncStorage) with per-user isolation
-    │   ├── useAuthStore.ts       # Firebase Google Auth state & Firestore cloud sync
+    │   ├── useAuthStore.ts       # Firebase Google Auth state & Realtime Database cloud sync
     │   └── blankState.ts         # Clean-slate initial state for new accounts
     ├── components/               # Reusable stationery UI & SVG visualizations
     │   ├── LandingPage.tsx       # Stationery landing page & Google Sign-In entry screen

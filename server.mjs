@@ -32,6 +32,7 @@ const MIME_TYPES = {
 function readRuntimeFirebaseConfig() {
   const apiKey = (process.env.EXPO_PUBLIC_FIREBASE_API_KEY || process.env.FIREBASE_API_KEY || '').trim();
   const authDomain = (process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || process.env.FIREBASE_AUTH_DOMAIN || '').trim();
+  const databaseURL = (process.env.EXPO_PUBLIC_FIREBASE_DATABASE_URL || process.env.FIREBASE_DATABASE_URL || '').trim();
   const projectId = (process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID || '').trim();
   const storageBucket = (process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || process.env.FIREBASE_STORAGE_BUCKET || '').trim();
   const messagingSenderId = (
@@ -53,6 +54,7 @@ function readRuntimeFirebaseConfig() {
       ? {
           apiKey,
           authDomain,
+          ...(databaseURL ? { databaseURL } : {}),
           projectId,
           ...(storageBucket ? { storageBucket } : {}),
           ...(messagingSenderId ? { messagingSenderId } : {}),

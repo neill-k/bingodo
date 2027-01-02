@@ -14,18 +14,25 @@ import {
   User,
 } from 'firebase/auth';
 import {
-  doc,
-  Firestore,
-  getDoc,
-  getFirestore,
-  setDoc,
-} from 'firebase/firestore';
+  Database,
+  get,
+  getDatabase,
+  ref as dbRef,
+  set as dbSet,
+} from 'firebase/database';
 import {
   FirebaseClientConfig,
   FirebaseConfigSource,
   getEnvFirebaseConfig,
   normalizeFirebaseConfig,
 } from './firebaseConfig';
+import {
+  CloudUserSnapshot,
+  normalizeCloudSnapshot,
+  sanitizeCloudSnapshot,
+} from './cloudSnapshot';
+
+export type { CloudUserSnapshot } from './cloudSnapshot';
 
 const LOCAL_CONFIG_STORAGE_KEY = 'bingodo-firebase-config-v1';
 
@@ -43,7 +50,7 @@ export interface ResolvedFirebaseConfig {
 
 let appInstance: FirebaseApp | null = null;
 let authInstance: Auth | null = null;
-let dbInstance: Firestore | null = null;
+let dbInstance: Database | null = null;
 let activeConfigSignature: string | null = null;
 
 function toUserProfile(user: User | null): AuthUserProfile | null {
@@ -57,7 +64,7 @@ function toUserProfile(user: User | null): AuthUserProfile | null {
 }
 
 function configSignature(config: FirebaseClientConfig): string {
-  return `${config.projectId}:${config.apiKey}:${config.appId}:${config.authDomain}`;
+  return `${config.projectId}:${config.apiKey}:${config.appId}:${config.authDomain}:${config.databaseURL ?? ''}`;
 }
 
 export async function loadSavedLocalFirebaseConfig(): Promise<FirebaseClientConfig | null> {
@@ -121,10 +128,10 @@ export async function resolveFirebaseConfig(): Promise<ResolvedFirebaseConfig> {
 export async function initFirebaseClient(config: FirebaseClientConfig): Promise<{
   app: FirebaseApp;
   auth: Auth;
-  db: Firestore;
+  db: Database | null;
 }> {
   const sig = configSignature(config);
-  if (appInstance && authInstance && dbInstance && activeConfigSignature === sig) {
+  if (appInstance && authInstance && activeConfigSignature === sig) {
     return { app: appInstance, auth: authInstance, db: dbInstance };
   }
 
@@ -139,7 +146,13 @@ export async function initFirebaseClient(config: FirebaseClientConfig): Promise<
 
   appInstance = getApps()[0] ?? initializeApp(config);
   authInstance = getAuth(appInstance);
-  dbInstance = getFirestore(appInstance);
+  try {
+    dbInstance = config.databaseURL
+      ? getDatabase(appInstance, config.databaseURL)
+      : getDatabase(appInstance);
+  } catch {
+    dbInstance = null;
+  }
   activeConfigSignature = sig;
 
   return { app: appInstance, auth: authInstance, db: dbInstance };
@@ -212,39 +225,14 @@ export async function signOutFirebase(): Promise<void> {
   await signOut(authInstance);
 }
 
-export interface CloudUserSnapshot {
-  boards: unknown;
-  habits: unknown;
-  goals: unknown;
-  xp: number;
-  totalTasksCompleted: number;
-  totalBingos: number;
-  totalBlackouts: number;
-  hotAttempts: number;
-  hotSpeedWins: number;
-  bossCompleted: number;
-  winLog: unknown;
-  activityByDate: unknown;
-  updatedAt: number;
-}
-
-/**
- * Removes undefined values recursively before writing to Firestore.
- */
-function sanitizeForFirestore<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
 export async function loadUserSnapshotFromCloud(
   uid: string
 ): Promise<CloudUserSnapshot | null> {
   if (!dbInstance) return null;
-  const ref = doc(dbInstance, 'users', uid);
-  const snap = await getDoc(ref);
+  const userRef = dbRef(dbInstance, `bingodo/users/${uid}`);
+  const snap = await get(userRef);
   if (!snap.exists()) return null;
-  const data = snap.data() as Partial<CloudUserSnapshot>;
-  if (!data || typeof data.updatedAt !== 'number' || !data.boards) return null;
-  return data as CloudUserSnapshot;
+  return normalizeCloudSnapshot(snap.val());
 }
 
 export async function saveUserSnapshotToCloud(
@@ -252,8 +240,8 @@ export async function saveUserSnapshotToCloud(
   snapshot: CloudUserSnapshot
 ): Promise<void> {
   if (!dbInstance) return;
-  const ref = doc(dbInstance, 'users', uid);
-  await setDoc(ref, sanitizeForFirestore(snapshot), { merge: true });
+  const userRef = dbRef(dbInstance, `bingodo/users/${uid}`);
+  await dbSet(userRef, sanitizeCloudSnapshot(snapshot));
 }
 
 export function formatFirebaseAuthError(err: unknown): string {
