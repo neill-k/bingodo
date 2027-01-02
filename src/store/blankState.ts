@@ -4,6 +4,7 @@ import {
   BoardHorizon,
   DailyActivityRecord,
   Habit,
+  Task,
   WinLogEntry,
 } from '../types/bingodo';
 import { smartPlaceSquares } from '../engine/placement';
@@ -12,6 +13,7 @@ import { getPeriodKey } from '../utils/dateUtils';
 
 export interface BingodoDataState {
   boards: Record<BoardHorizon, BingoBoardState>;
+  tasks: Task[];
   habits: Habit[];
   goals: BigGoal[];
   xp: number;
@@ -46,6 +48,7 @@ export function createBlankState(nowDate: Date = new Date()): BingodoDataState {
       weekly: blankBoard('weekly', now, nowDate),
       monthly: blankBoard('monthly', now, nowDate),
     },
+    tasks: [],
     habits: [],
     goals: [],
     xp: 0,

@@ -61,6 +61,7 @@ function buildCurrentSnapshot(): CloudUserSnapshot {
   );
   return {
     boards: s.boards,
+    tasks: s.tasks,
     habits: s.habits,
     goals: s.goals,
     xp: s.xp,
@@ -145,6 +146,7 @@ async function hydrateOrSeedCloud(uid: string) {
       try {
         useBingodoStore.setState({
           boards: remote.boards as ReturnType<typeof useBingodoStore.getState>['boards'],
+          tasks: (remote.tasks as ReturnType<typeof useBingodoStore.getState>['tasks']) ?? [],
           habits: (remote.habits as ReturnType<typeof useBingodoStore.getState>['habits']) ?? [],
           goals: (remote.goals as ReturnType<typeof useBingodoStore.getState>['goals']) ?? [],
           xp: typeof remote.xp === 'number' ? remote.xp : 0,
@@ -162,6 +164,7 @@ async function hydrateOrSeedCloud(uid: string) {
             >['activityByDate']) ?? {},
           ownerUid: uid,
         });
+        useBingodoStore.getState().syncBoardsFromTasks();
       } finally {
         isHydratingFromCloud = false;
       }

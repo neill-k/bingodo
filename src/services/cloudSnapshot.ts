@@ -6,12 +6,15 @@ import {
   DailyActivityRecord,
   GoalMilestone,
   Habit,
+  Task,
   WinLogEntry,
 } from '../types/bingodo';
+import { normalizeHabit, normalizeTask, tasksFromBoards } from '../engine/migrateTasks';
 import { createBlankState } from '../store/blankState';
 
 export interface CloudUserSnapshot {
   boards: Record<BoardHorizon, BingoBoardState>;
+  tasks: Task[];
   habits: Habit[];
   goals: BigGoal[];
   xp: number;
@@ -74,10 +77,23 @@ export function normalizeCloudSnapshot(raw: unknown): CloudUserSnapshot | null {
   const blank = createBlankState();
   const rawBoards = data.boards as Partial<Record<BoardHorizon, Partial<BingoBoardState>>>;
 
-  const habits = toArray<Partial<Habit>>(data.habits).map((h) => ({
-    ...(h as Habit),
-    completedDates: toArray<string>(h.completedDates),
-  }));
+  const habits = toArray<Partial<Habit>>(data.habits).map((h) =>
+    normalizeHabit({
+      ...(h as Habit),
+      completedDates: toArray<string>(h.completedDates),
+    })
+  );
+
+  const boards = {
+    daily: normalizeBoard(rawBoards.daily, blank.boards.daily),
+    weekly: normalizeBoard(rawBoards.weekly, blank.boards.weekly),
+    monthly: normalizeBoard(rawBoards.monthly, blank.boards.monthly),
+  };
+
+  const parsedTasks = toArray<Partial<Task>>(data.tasks)
+    .map((task) => normalizeTask(task))
+    .filter((task): task is Task => Boolean(task));
+  const tasks = parsedTasks.length > 0 ? parsedTasks : tasksFromBoards(boards);
 
   const goals = toArray<Partial<BigGoal>>(data.goals).map((g) => ({
     ...(g as BigGoal),
@@ -101,11 +117,8 @@ export function normalizeCloudSnapshot(raw: unknown): CloudUserSnapshot | null {
   }
 
   return {
-    boards: {
-      daily: normalizeBoard(rawBoards.daily, blank.boards.daily),
-      weekly: normalizeBoard(rawBoards.weekly, blank.boards.weekly),
-      monthly: normalizeBoard(rawBoards.monthly, blank.boards.monthly),
-    },
+    boards,
+    tasks,
     habits,
     goals,
     xp: typeof data.xp === 'number' ? data.xp : 0,

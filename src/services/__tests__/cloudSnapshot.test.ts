@@ -51,6 +51,7 @@ describe('cloudSnapshot (Realtime Database round-trip)', () => {
     expect(hydrated!.boards.daily.claimedWinIds).toEqual([]);
     expect(hydrated!.boards.daily.squares).toHaveLength(9);
     expect(hydrated!.boards.monthly.squares[12].isFreeSpace).toBe(true);
+    expect(hydrated!.tasks).toEqual([]);
     expect(hydrated!.habits).toEqual([]);
     expect(hydrated!.goals).toEqual([]);
     expect(hydrated!.winLog).toEqual([]);

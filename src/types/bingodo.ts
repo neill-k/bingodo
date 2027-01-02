@@ -25,7 +25,8 @@ export interface BingoSquare {
   // Difficulty helps smart placement keep corners approachable
   difficulty: TaskDifficulty;
 
-  // Optional links to Habits & Big Goals
+  // Optional links to Tasks, Habits & Big Goals
+  taskId?: string;
   habitId?: string;
   goalId?: string;
   milestoneId?: string;
@@ -95,6 +96,26 @@ export interface Habit {
   bestStreak: number;
   createdAt: number;
   archived?: boolean;
+  /** 0 = Sunday … 6 = Saturday. Empty or omitted means every day (daily) or any day (weekly). */
+  weekdays?: number[];
+}
+
+export interface Task {
+  id: string;
+  title: string;
+  notes?: string;
+  dueDate?: string; // YYYY-MM-DD local key
+  /** Reserved for a future Today timeline. Not edited in this pass. */
+  dueTime?: string; // HH:mm
+  /** Reserved for time blocking. Not edited in this pass. */
+  durationMinutes?: number;
+  completed: boolean;
+  completedAt?: number;
+  createdAt: number;
+  updatedAt: number;
+  habitId?: string;
+  goalId?: string;
+  milestoneId?: string;
 }
 
 export interface GoalMilestone {

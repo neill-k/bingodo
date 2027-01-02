@@ -5,9 +5,12 @@ module.exports = function (api) {
       [
         'babel-preset-expo',
         {
+          jsxImportSource: 'nativewind',
           unstable_transformImportMeta: true,
         },
       ],
+      'nativewind/babel',
     ],
+    plugins: ['@babel/plugin-transform-class-static-block'],
   };
 };
