@@ -11,6 +11,7 @@ import {
   DraftTaskInput,
   Habit,
   OcrSettings,
+  Task,
   WinLogEntry,
 } from '../types/bingodo';
 import {
@@ -31,6 +32,9 @@ import {
   getPeriodKey,
 } from '../utils/dateUtils';
 import { createBlankState } from './blankState';
+import { syncBoardsFromCore } from '../engine/boardSync';
+import { computeHabitStreak } from '../engine/habitSchedule';
+import { normalizeHabit, tasksFromBoards } from '../engine/migrateTasks';
 
 interface BingodoStore {
   // Active UI state (not persisted)
@@ -39,6 +43,7 @@ interface BingodoStore {
 
   // Persisted domain state
   boards: Record<BoardHorizon, BingoBoardState>;
+  tasks: Task[];
   habits: Habit[];
   goals: BigGoal[];
   xp: number;
@@ -72,16 +77,24 @@ interface BingodoStore {
     cadence: 'daily' | 'weekly';
     targetPerWeek: number;
     autoDealHorizon: 'daily' | 'weekly' | 'none';
+    weekdays?: number[];
   }) => void;
   updateHabit: (
     habitId: string,
     patch: Partial<
-      Pick<Habit, 'title' | 'icon' | 'cadence' | 'targetPerWeek' | 'autoDealHorizon'>
+      Pick<Habit, 'title' | 'icon' | 'cadence' | 'targetPerWeek' | 'autoDealHorizon' | 'weekdays'>
     >
   ) => void;
   toggleHabitToday: (habitId: string) => void;
   deleteHabit: (habitId: string) => void;
   dealHabitsToBoard: (horizon: 'daily' | 'weekly') => number;
+
+  addTask: (input: { title: string; notes?: string; dueDate?: string }) => void;
+  updateTask: (taskId: string, patch: Partial<Pick<Task, 'title' | 'notes' | 'dueDate'>>) => void;
+  toggleTask: (taskId: string) => void;
+  deleteTask: (taskId: string) => void;
+  addTasksFromTitles: (titles: string[], dueDate?: string) => number;
+  syncBoardsFromTasks: () => void;
 
   // Big Goal Actions (linked to Boss / Monthly / Weekly squares!)
   addGoal: (input: {
@@ -1003,11 +1016,16 @@ export const useBingodoStore = create<BingodoStore>()(
           cadence: input.cadence,
           targetPerWeek: input.targetPerWeek,
           autoDealHorizon: input.autoDealHorizon,
+          weekdays: input.weekdays,
           completedDates: [],
           bestStreak: 0,
           createdAt: Date.now(),
         };
-        set({ habits: [newHabit, ...state.habits] });
+        const habits = [newHabit, ...state.habits];
+        set({
+          habits,
+          boards: syncBoardsFromCore({ boards: state.boards, tasks: state.tasks, habits }),
+        });
       },
 
       updateHabit: (habitId, patch) => {
@@ -1047,6 +1065,7 @@ export const useBingodoStore = create<BingodoStore>()(
                 cadence: nextCadence,
                 targetPerWeek: nextTargetPerWeek,
                 autoDealHorizon: nextAutoDealHorizon,
+                weekdays: patch.weekdays !== undefined ? patch.weekdays : h.weekdays,
                 bestStreak: nextBestStreak,
               }
             : h
@@ -1077,7 +1096,11 @@ export const useBingodoStore = create<BingodoStore>()(
 
         set({
           habits: nextHabits,
-          boards: nextBoards,
+          boards: syncBoardsFromCore({
+            boards: nextBoards,
+            tasks: state.tasks,
+            habits: nextHabits,
+          }),
         });
       },
 
@@ -1102,7 +1125,10 @@ export const useBingodoStore = create<BingodoStore>()(
 
         if (!alreadyDone) {
           const nextDates = [...habit.completedDates, todayKey];
-          const nextStreak = computeCurrentStreak(nextDates, todayKey, habit.cadence);
+          const nextStreak = computeHabitStreak(
+            { ...habit, completedDates: nextDates },
+            todayKey
+          );
           const prevBestStreak = habit.bestStreak;
           const updatedHabits = state.habits.map((h) =>
             h.id === habitId
@@ -1133,6 +1159,7 @@ export const useBingodoStore = create<BingodoStore>()(
               }
             });
             set(working);
+            get().syncBoardsFromTasks();
             return;
           }
 
@@ -1151,6 +1178,7 @@ export const useBingodoStore = create<BingodoStore>()(
               xpEarned: standaloneXp,
             }),
           });
+          get().syncBoardsFromTasks();
           return;
         }
 
@@ -1210,6 +1238,7 @@ export const useBingodoStore = create<BingodoStore>()(
             };
           }
           set(working);
+          get().syncBoardsFromTasks();
           return;
         }
 
@@ -1224,6 +1253,7 @@ export const useBingodoStore = create<BingodoStore>()(
             xpEarned: -xpToReverse,
           }),
         });
+        get().syncBoardsFromTasks();
       },
 
       deleteHabit: (habitId) => {
@@ -1245,9 +1275,14 @@ export const useBingodoStore = create<BingodoStore>()(
               };
             }
           }
+          const habits = state.habits.filter((h) => h.id !== habitId);
           return {
-            habits: state.habits.filter((h) => h.id !== habitId),
-            boards: anyBoardChanged ? nextBoards : state.boards,
+            habits,
+            boards: syncBoardsFromCore({
+              boards: anyBoardChanged ? nextBoards : state.boards,
+              tasks: state.tasks,
+              habits,
+            }),
           };
         });
       },
@@ -1573,12 +1608,186 @@ export const useBingodoStore = create<BingodoStore>()(
           activeHorizon: 'daily',
         });
       },
+
+      addTask: (input) => {
+        const title = input.title.trim();
+        if (!title) return;
+        const now = Date.now();
+        const task: Task = {
+          id: `task-${now.toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+          title,
+          notes: input.notes?.trim() || undefined,
+          dueDate: input.dueDate,
+          completed: false,
+          createdAt: now,
+          updatedAt: now,
+        };
+        const state = get();
+        const tasks = [task, ...state.tasks];
+        set({
+          tasks,
+          boards: syncBoardsFromCore({ boards: state.boards, tasks, habits: state.habits }),
+        });
+      },
+
+      updateTask: (taskId, patch) => {
+        const state = get();
+        const tasks = state.tasks.map((task) =>
+          task.id === taskId
+            ? {
+                ...task,
+                title: patch.title !== undefined ? patch.title.trim() || task.title : task.title,
+                notes: patch.notes !== undefined ? patch.notes.trim() || undefined : task.notes,
+                dueDate: patch.dueDate !== undefined ? patch.dueDate || undefined : task.dueDate,
+                updatedAt: Date.now(),
+              }
+            : task
+        );
+        set({
+          tasks,
+          boards: syncBoardsFromCore({ boards: state.boards, tasks, habits: state.habits }),
+        });
+      },
+
+      toggleTask: (taskId) => {
+        const state = get();
+        const current = state.tasks.find((task) => task.id === taskId);
+        if (!current) return;
+        const now = Date.now();
+        const todayKey = formatLocalDateKey();
+        const completing = !current.completed;
+        const tasks = state.tasks.map((task) =>
+          task.id === taskId
+            ? {
+                ...task,
+                completed: completing,
+                completedAt: completing ? now : undefined,
+                updatedAt: now,
+              }
+            : task
+        );
+        const boards = syncBoardsFromCore({
+          boards: state.boards,
+          tasks,
+          habits: state.habits,
+        });
+
+        if (!completing) {
+          set({ tasks, boards, celebration: null });
+          return;
+        }
+
+        const dailyWins = evaluateBoardWins(boards.daily.squares, boards.daily.size, 'daily');
+        const newWins = dailyWins.filter((win) => !state.boards.daily.claimedWinIds.includes(win.id));
+        const xpGain = 20 + newWins.reduce((sum, win) => sum + win.totalPoints, 0);
+        const activity = bumpActivity(state.activityByDate, todayKey, {
+          tasksCompleted: 1,
+          bingosWon: newWins.length,
+          xpEarned: xpGain,
+        });
+        const celebration =
+          newWins.length > 0
+            ? {
+                id: `cel-${now.toString(36)}`,
+                horizon: 'daily' as const,
+                squareTitle: current.title,
+                earnedSpeedBonus: false,
+                wasBossSquare: false,
+                newWins,
+                breakdown: [
+                  { label: 'Task completed', points: 20 },
+                  ...newWins.map((win) => ({ label: win.label, points: win.totalPoints })),
+                ],
+                totalXpGained: xpGain,
+                leveledUp: getLevelInfo(state.xp + xpGain).level > getLevelInfo(state.xp).level,
+                timestamp: now,
+              }
+            : null;
+
+        set({
+          tasks,
+          boards: {
+            ...boards,
+            daily: {
+              ...boards.daily,
+              claimedWinIds: Array.from(
+                new Set([...state.boards.daily.claimedWinIds, ...newWins.map((win) => win.id)])
+              ),
+            },
+          },
+          xp: state.xp + xpGain,
+          totalTasksCompleted: state.totalTasksCompleted + 1,
+          totalBingos: state.totalBingos + newWins.filter((win) => win.type !== 'blackout').length,
+          totalBlackouts:
+            state.totalBlackouts + newWins.filter((win) => win.type === 'blackout').length,
+          winLog: [
+            ...newWins.map((win) => ({
+              id: `win-${now.toString(36)}-${win.id}`,
+              horizon: 'daily' as const,
+              label: win.label,
+              patternType: win.type,
+              points: win.totalPoints,
+              hadBossMultiplier: win.hasBossMultiplier,
+              timestamp: now,
+            })),
+            ...state.winLog,
+          ],
+          activityByDate: activity,
+          celebration,
+        });
+      },
+
+      deleteTask: (taskId) => {
+        const state = get();
+        const tasks = state.tasks.filter((task) => task.id !== taskId);
+        set({
+          tasks,
+          boards: syncBoardsFromCore({ boards: state.boards, tasks, habits: state.habits }),
+        });
+      },
+
+      addTasksFromTitles: (titles, dueDate) => {
+        const cleaned = titles.map((title) => title.trim()).filter(Boolean);
+        if (cleaned.length === 0) return 0;
+        const now = Date.now();
+        const created: Task[] = cleaned.map((title, index) => ({
+          id: `task-${now.toString(36)}-${index}`,
+          title,
+          dueDate,
+          completed: false,
+          createdAt: now + index,
+          updatedAt: now + index,
+        }));
+        const state = get();
+        const tasks = [...created, ...state.tasks];
+        set({
+          tasks,
+          boards: syncBoardsFromCore({ boards: state.boards, tasks, habits: state.habits }),
+        });
+        return created.length;
+      },
+
+      syncBoardsFromTasks: () => {
+        const state = get();
+        const tasks =
+          state.tasks.length > 0 ? state.tasks : tasksFromBoards(state.boards, state.tasks);
+        const habits = state.habits.map(normalizeHabit);
+        set({
+          tasks,
+          habits,
+          boards: syncBoardsFromCore({ boards: state.boards, tasks, habits }),
+        });
+      },
     }),
     {
       name: 'bingodo-storage-v2',
       storage: createJSONStorage(() => AsyncStorage),
+      onRehydrateStorage: () => (state) => {
+        state?.syncBoardsFromTasks();
+      },
       partialize: (state) => ({
         boards: state.boards,
+        tasks: state.tasks,
         habits: state.habits,
         goals: state.goals,
         xp: state.xp,

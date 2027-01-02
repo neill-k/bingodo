@@ -33,6 +33,7 @@ describe('createBlankState', () => {
     expect(state.boards.monthly.claimedWinIds).toEqual([]);
 
     // Trackers & stats all blank/zero
+    expect(state.tasks).toEqual([]);
     expect(state.habits).toEqual([]);
     expect(state.goals).toEqual([]);
     expect(state.xp).toBe(0);
