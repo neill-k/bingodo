@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
@@ -157,14 +156,14 @@ export function GoogleAccountCard({
   if (compact) return body;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Account</CardTitle>
-        <CardDescription>
+    <View className="gap-3">
+      <View className="gap-1">
+        <Text className="text-sm font-medium text-muted-foreground">Account</Text>
+        <Text variant="muted">
           {isConfigured ? 'Google sign-in and cloud sync' : 'Firebase is not configured yet'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>{body}</CardContent>
-    </Card>
+        </Text>
+      </View>
+      {body}
+    </View>
   );
 }

@@ -1,7 +1,7 @@
 import { Screen } from '@/components/screen';
+import { ListRow, Section } from '@/components/section';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
@@ -135,88 +135,91 @@ export default function TodayScreen() {
       </Tabs>
 
       {view === 'today' ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Habits</CardTitle>
-            <CardDescription>
-              {dueHabits.length === 0
-                ? 'No habits scheduled for today.'
-                : `${dueHabits.filter((h) => h.completedDates.includes(todayKey)).length} of ${dueHabits.length} checked in`}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="gap-3">
-            {dueHabits.length === 0 ? (
-              <Button variant="outline" onPress={() => router.push('/(tabs)/habits')}>
-                <Text>Add a habit</Text>
-              </Button>
-            ) : (
-              dueHabits.map((habit) => {
+        <Section
+          title="Habits"
+          description={
+            dueHabits.length === 0
+              ? 'No habits scheduled for today.'
+              : `${dueHabits.filter((h) => h.completedDates.includes(todayKey)).length} of ${dueHabits.length} checked in`
+          }
+        >
+          {dueHabits.length === 0 ? (
+            <Button variant="outline" onPress={() => router.push('/(tabs)/habits')}>
+              <Text>Add a habit</Text>
+            </Button>
+          ) : (
+            <View>
+              {dueHabits.map((habit, index) => {
                 const done = habit.completedDates.includes(todayKey);
                 return (
-                  <Pressable
-                    key={habit.id}
-                    className="flex-row items-center gap-3"
-                    onPress={() => {
-                      triggerLightHaptic();
-                      toggleHabitToday(habit.id);
-                    }}
-                  >
-                    <Checkbox checked={done} onCheckedChange={() => toggleHabitToday(habit.id)} />
-                    <View className="flex-1">
-                      <Text className={done ? 'text-muted-foreground line-through' : ''}>
-                        {habit.title}
-                      </Text>
-                      <Text variant="muted">
-                        {computeHabitStreak(habit, todayKey)} day streak
-                      </Text>
-                    </View>
-                  </Pressable>
+                  <ListRow key={habit.id} last={index === dueHabits.length - 1}>
+                    <Pressable
+                      className="flex-row items-center gap-3"
+                      onPress={() => {
+                        triggerLightHaptic();
+                        toggleHabitToday(habit.id);
+                      }}
+                    >
+                      <Checkbox checked={done} onCheckedChange={() => toggleHabitToday(habit.id)} />
+                      <View className="flex-1 gap-0.5">
+                        <Text className={done ? 'text-muted-foreground line-through' : ''}>
+                          {habit.title}
+                        </Text>
+                        <Text variant="muted">
+                          {computeHabitStreak(habit, todayKey)} day streak
+                        </Text>
+                      </View>
+                    </Pressable>
+                  </ListRow>
                 );
-              })
-            )}
-          </CardContent>
-        </Card>
+              })}
+            </View>
+          )}
+        </Section>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{view === 'today' ? 'Tasks' : 'Upcoming'}</CardTitle>
-          <CardDescription>
-            {visibleTasks.length === 0
-              ? view === 'today'
-                ? 'Nothing due today. Add a task above.'
-                : 'No upcoming tasks yet.'
-              : `${visibleTasks.filter((task) => !task.completed).length} open`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="gap-3">
-          {visibleTasks.map((task) => (
-            <View key={task.id} className="flex-row items-start gap-3">
-              <Checkbox
-                checked={task.completed}
-                onCheckedChange={() => {
-                  triggerStampHaptic();
-                  toggleTask(task.id);
-                }}
-              />
-              <Pressable className="flex-1" onPress={() => openEditor(task)}>
-                <Text className={task.completed ? 'text-muted-foreground line-through' : ''}>
-                  {task.title}
-                </Text>
-                <Text variant="muted">
-                  {[
-                    overdueLabel(task, todayKey),
-                    task.dueDate ? formatShortDate(task.dueDate) : 'No date',
-                    task.notes,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Text>
-              </Pressable>
-            </View>
-          ))}
-        </CardContent>
-      </Card>
+      <Section
+        title={view === 'today' ? 'Tasks' : 'Upcoming'}
+        description={
+          visibleTasks.length === 0
+            ? view === 'today'
+              ? 'Nothing due today. Add a task above.'
+              : 'No upcoming tasks yet.'
+            : `${visibleTasks.filter((task) => !task.completed).length} open`
+        }
+      >
+        {visibleTasks.length > 0 ? (
+          <View>
+            {visibleTasks.map((task, index) => (
+              <ListRow key={task.id} last={index === visibleTasks.length - 1}>
+                <View className="flex-row items-start gap-3">
+                  <Checkbox
+                    checked={task.completed}
+                    onCheckedChange={() => {
+                      triggerStampHaptic();
+                      toggleTask(task.id);
+                    }}
+                  />
+                  <Pressable className="flex-1 gap-0.5" onPress={() => openEditor(task)}>
+                    <Text className={task.completed ? 'text-muted-foreground line-through' : ''}>
+                      {task.title}
+                    </Text>
+                    <Text variant="muted">
+                      {[
+                        overdueLabel(task, todayKey),
+                        task.dueDate ? formatShortDate(task.dueDate) : 'No date',
+                        task.notes,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Text>
+                  </Pressable>
+                </View>
+              </ListRow>
+            ))}
+          </View>
+        ) : null}
+      </Section>
 
       <Dialog open={Boolean(editing)} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent>
@@ -241,11 +244,7 @@ export default function TodayScreen() {
                 autoCapitalize="none"
               />
               <View className="flex-row flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onPress={() => setEditDue(todayKey)}
-                >
+                <Button size="sm" variant="outline" onPress={() => setEditDue(todayKey)}>
                   <Text>Today</Text>
                 </Button>
                 <Button

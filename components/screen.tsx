@@ -13,7 +13,7 @@ export function Screen({
   className?: string;
 }) {
   const body = (
-    <View className={cn('mx-auto w-full max-w-xl flex-1 gap-4 px-4 pb-8 pt-3', className)}>
+    <View className={cn('mx-auto w-full max-w-xl flex-1 gap-6 px-4 pb-10 pt-4', className)}>
       {children}
     </View>
   );

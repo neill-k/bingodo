@@ -1,6 +1,5 @@
 import { Screen } from '@/components/screen';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
 import { CelebrationModal } from '@/src/components/CelebrationModal';
@@ -55,56 +54,53 @@ export default function BingoScreen() {
         </Badge>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {activeHorizon === 'daily' ? 'Today' : activeHorizon === 'weekly' ? 'This week' : 'This month'}
-          </CardTitle>
-          <CardDescription>
-            {board.squares.filter((sq) => sq.title.trim() && !sq.isFreeSpace).length} tasks on the board ·{' '}
-            {board.squares.filter((sq) => sq.completed && !sq.isFreeSpace).length} complete
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <View className="gap-2">
-            {Array.from({ length: board.size }, (_, row) => (
-              <View key={row} className="flex-row gap-2">
-                {board.squares.slice(row * board.size, row * board.size + board.size).map((square) => {
-                  const empty = !square.isFreeSpace && !square.title.trim();
-                  return (
-                    <Pressable
-                      key={square.id}
-                      disabled={empty || square.isFreeSpace}
-                      onPress={() => {
-                        triggerStampHaptic();
-                        if (square.taskId) toggleTask(square.taskId);
-                        else if (square.habitId) toggleHabitToday(square.habitId);
-                        else toggleSquare(activeHorizon, square.id);
-                      }}
-                      className={`min-h-16 flex-1 items-center justify-center rounded-md border p-1 ${
-                        square.completed || square.isFreeSpace
-                          ? 'border-primary bg-primary'
-                          : 'border-border bg-background'
-                      }`}
-                    >
-                      <Text
-                        className={`text-center text-xs ${
-                          square.completed || square.isFreeSpace
-                            ? 'text-primary-foreground'
-                            : 'text-foreground'
-                        }`}
-                        numberOfLines={3}
-                      >
-                        {square.isFreeSpace ? 'Free' : square.title || ''}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ))}
+      <View className="gap-1">
+        <Text className="font-medium">
+          {activeHorizon === 'daily' ? 'Today' : activeHorizon === 'weekly' ? 'This week' : 'This month'}
+        </Text>
+        <Text variant="muted">
+          {board.squares.filter((sq) => sq.title.trim() && !sq.isFreeSpace).length} tasks on the board ·{' '}
+          {board.squares.filter((sq) => sq.completed && !sq.isFreeSpace).length} complete
+        </Text>
+      </View>
+
+      <View className="gap-2">
+        {Array.from({ length: board.size }, (_, row) => (
+          <View key={row} className="flex-row gap-2">
+            {board.squares.slice(row * board.size, row * board.size + board.size).map((square) => {
+              const empty = !square.isFreeSpace && !square.title.trim();
+              return (
+                <Pressable
+                  key={square.id}
+                  disabled={empty || square.isFreeSpace}
+                  onPress={() => {
+                    triggerStampHaptic();
+                    if (square.taskId) toggleTask(square.taskId);
+                    else if (square.habitId) toggleHabitToday(square.habitId);
+                    else toggleSquare(activeHorizon, square.id);
+                  }}
+                  className={`min-h-16 flex-1 items-center justify-center rounded-md border p-1 ${
+                    square.completed || square.isFreeSpace
+                      ? 'border-primary bg-primary'
+                      : 'border-border bg-background'
+                  }`}
+                >
+                  <Text
+                    className={`text-center text-xs ${
+                      square.completed || square.isFreeSpace
+                        ? 'text-primary-foreground'
+                        : 'text-foreground'
+                    }`}
+                    numberOfLines={3}
+                  >
+                    {square.isFreeSpace ? 'Free' : square.title || ''}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
-        </CardContent>
-      </Card>
+        ))}
+      </View>
 
       <CelebrationModal celebration={celebration} onClose={dismissCelebration} />
     </Screen>

@@ -1,6 +1,6 @@
 import { Screen } from '@/components/screen';
+import { Section } from '@/components/section';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
@@ -84,53 +84,40 @@ export default function ScanScreen() {
       </View>
 
       {busy ? (
-        <Card>
-          <CardContent className="gap-2 pt-6">
-            <Text>{status || 'Reading list…'}</Text>
-            <Progress value={Math.round(progress * 100)} />
-          </CardContent>
-        </Card>
+        <View className="gap-2">
+          <Text>{status || 'Reading list…'}</Text>
+          <Progress value={Math.round(progress * 100)} />
+        </View>
       ) : null}
 
       {error ? <Text className="text-destructive">{error}</Text> : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Paste a list</CardTitle>
-        </CardHeader>
-        <CardContent className="gap-3">
-          <Textarea
-            value={rawText}
-            onChangeText={setRawText}
-            placeholder="One task per line"
-          />
-          <Button variant="secondary" onPress={() => applyText(rawText)}>
-            <Text>Parse list</Text>
-          </Button>
-        </CardContent>
-      </Card>
+      <Section title="Paste a list">
+        <Textarea
+          value={rawText}
+          onChangeText={setRawText}
+          placeholder="One task per line"
+        />
+        <Button variant="secondary" onPress={() => applyText(rawText)}>
+          <Text>Parse list</Text>
+        </Button>
+      </Section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Samples</CardTitle>
-        </CardHeader>
-        <CardContent className="gap-2">
+      <Section title="Samples">
+        <View className="gap-2">
           {SAMPLE_HANDWRITTEN_NOTES.map((sample) => (
             <Button key={sample.id} variant="outline" onPress={() => applyText(sample.rawText)}>
               <Text>{sample.label}</Text>
             </Button>
           ))}
-        </CardContent>
-      </Card>
+        </View>
+      </Section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Tasks to add</CardTitle>
-          <CardDescription>
-            {titles.length === 0 ? 'Nothing parsed yet.' : `${titles.length} tasks`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="gap-2">
+      <Section
+        title="Tasks to add"
+        description={titles.length === 0 ? 'Nothing parsed yet.' : `${titles.length} tasks`}
+      >
+        <View className="gap-2">
           {titles.map((title, index) => (
             <Input
               key={`${title}-${index}`}
@@ -143,17 +130,14 @@ export default function ScanScreen() {
           <Button
             disabled={titles.filter((title) => title.trim()).length === 0}
             onPress={() => {
-              addTasksFromTitles(
-                titles,
-                formatLocalDateKey()
-              );
+              addTasksFromTitles(titles, formatLocalDateKey());
               router.replace('/(tabs)');
             }}
           >
             <Text>Add to Today</Text>
           </Button>
-        </CardContent>
-      </Card>
+        </View>
+      </Section>
     </Screen>
   );
 }

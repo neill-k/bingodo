@@ -1,7 +1,6 @@
 import { Screen } from '@/components/screen';
-import { Badge } from '@/components/ui/badge';
+import { ListRow } from '@/components/section';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
@@ -101,47 +100,40 @@ export default function HabitsScreen() {
       </View>
 
       {active.length === 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>No habits yet</CardTitle>
-            <CardDescription>Add a daily check-in or pick specific weekdays.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button onPress={openCreate}>
-              <Text>Add your first habit</Text>
-            </Button>
-          </CardContent>
-        </Card>
+        <View className="gap-3">
+          <Text className="font-medium">No habits yet</Text>
+          <Text variant="muted">Add a daily check-in or pick specific weekdays.</Text>
+          <Button onPress={openCreate}>
+            <Text>Add your first habit</Text>
+          </Button>
+        </View>
       ) : (
-        active.map((habit) => {
-          const done = habit.completedDates.includes(todayKey);
-          return (
-            <Card key={habit.id}>
-              <CardContent className="flex-row items-center gap-3 pt-6">
-                <Checkbox
-                  checked={done}
-                  onCheckedChange={() => {
-                    triggerLightHaptic();
-                    toggleHabitToday(habit.id);
-                  }}
-                />
-                <Pressable className="flex-1 gap-1" onPress={() => openEdit(habit)}>
-                  <Text className={done ? 'text-muted-foreground line-through' : ''}>
-                    {habit.title}
-                  </Text>
-                  <View className="flex-row flex-wrap gap-2">
-                    <Badge variant="secondary">
-                      <Text>{scheduleLabel(habit)}</Text>
-                    </Badge>
-                    <Badge variant="outline">
-                      <Text>{computeHabitStreak(habit, todayKey)} day streak</Text>
-                    </Badge>
-                  </View>
-                </Pressable>
-              </CardContent>
-            </Card>
-          );
-        })
+        <View>
+          {active.map((habit, index) => {
+            const done = habit.completedDates.includes(todayKey);
+            return (
+              <ListRow key={habit.id} last={index === active.length - 1}>
+                <View className="flex-row items-center gap-3">
+                  <Checkbox
+                    checked={done}
+                    onCheckedChange={() => {
+                      triggerLightHaptic();
+                      toggleHabitToday(habit.id);
+                    }}
+                  />
+                  <Pressable className="flex-1 gap-0.5" onPress={() => openEdit(habit)}>
+                    <Text className={done ? 'text-muted-foreground line-through' : ''}>
+                      {habit.title}
+                    </Text>
+                    <Text variant="muted">
+                      {scheduleLabel(habit)} · {computeHabitStreak(habit, todayKey)} day streak
+                    </Text>
+                  </Pressable>
+                </View>
+              </ListRow>
+            );
+          })}
+        </View>
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
